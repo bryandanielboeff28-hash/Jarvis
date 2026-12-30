@@ -3760,6 +3760,16 @@ function defaultSrv() {
   return { modo: "externo", url: "https://jarvis.bryandanielboeff28.workers.dev/", modelo: "llama", llama: false, prov: "outra" };
 }
 function ensureSrv() {
+  try {
+    ["jarvis_k_claude","jarvis_k_groq","jarvis_k_openrouter","jarvis_puter_token"].forEach(k => localStorage.removeItem(k));
+    store("jarvis_puter", "0");
+    store("jarvis_gemini_helper_key", "");
+    store("jarvis_chave", load("jarvis_cf_key") || "");
+    window.JARVIS_OPENROUTER_KEY = "";
+    window.JARVIS_GROQ_KEY = "";
+    window.JARVIS_CLAUDE_KEY = "";
+    window.JARVIS_PUTER_TOKEN = "";
+  } catch {}
   let url = load("jarvis_cf_url") || "";
   let modelo = load("jarvis_cf_model") || "llama";
   if (!url) {
