@@ -3421,7 +3421,6 @@ $("stest").onclick = async () => {
   const f = srvForm(), chave = $("schave").value.trim();
   f.url = "https://jarvis.bryandanielboeff28.workers.dev";
   if (!chave) { srvMsg("Digite a senha de acesso do Jarvis.", false); return; }
-  if (!chave) { srvMsg("Digite a chave de acesso do Worker.", false); return; }
   srvMsg("Testando a conexão com o Gemini…");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
