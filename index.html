@@ -100,7 +100,7 @@ var workerKey=load("jarvis_cf_key")||k;
 if(workerKey){
   var workerBody={...b,model:"gemini-2.5-flash"};
   try {
-    return await of("https://jarvis.bryandanielboeff28.workers.dev/v1/chat/completions",{
+    return await of("https://jarvis-ai.bryandanielboeff28.workers.dev/v1/chat/completions",{
       method:"POST",
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+workerKey},
       body:JSON.stringify(workerBody),
@@ -2481,7 +2481,7 @@ form textarea{background:transparent;border:0;border-radius:16px;outline:none}
 <dialog id="sdlg">
   <h2>Ativar IA do Google</h2>
   <p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--mute)">O Jarvis usa o Gemini automaticamente. A chave da API do Google já está protegida no servidor. Informe apenas a senha de acesso definida como SENHA no Worker.</p>
-  <input id="surl" type="hidden" value="https://jarvis.bryandanielboeff28.workers.dev">
+  <input id="surl" type="hidden" value="https://jarvis-ai.bryandanielboeff28.workers.dev">
   <input id="sname" type="hidden" value="Gemini">
   <label>Senha de acesso do Jarvis (não é a chave da API Google)
     <input id="schave" type="password" autocomplete="current-password" placeholder="Senha configurada como SENHA no Worker"></label>
@@ -3411,7 +3411,7 @@ function srvForm() {
 }
 function fillSrvForm() {
   const o = ensureSrv();
-  $("surl").value = o.url || "https://jarvis.bryandanielboeff28.workers.dev/";
+  $("surl").value = o.url || "https://jarvis-ai.bryandanielboeff28.workers.dev/";
   $("sname").value = load("jarvis_cf_name") || o.nome || "";
   $("schave").value = load("jarvis_cf_key");
 }
@@ -3419,7 +3419,7 @@ $("sopen").onclick = () => { fillSrvForm(); srvMsg(""); $("sdlg").showModal(); }
 $("sclose").onclick = () => $("sdlg").close();
 $("stest").onclick = async () => {
   const f = srvForm(), chave = $("schave").value.trim();
-  f.url = "https://jarvis.bryandanielboeff28.workers.dev";
+  f.url = "https://jarvis-ai.bryandanielboeff28.workers.dev";
   if (!chave) { srvMsg("Digite a senha de acesso do Jarvis.", false); return; }
   srvMsg("Testando a conexão com o Gemini…");
   const controller = new AbortController();
@@ -3445,7 +3445,7 @@ $("stest").onclick = async () => {
 };
 $("ssave").onclick = () => {
   const f = srvForm(), chave = $("schave").value.trim();
-  f.url = "https://jarvis.bryandanielboeff28.workers.dev";
+  f.url = "https://jarvis-ai.bryandanielboeff28.workers.dev";
   f.nome = "Gemini";
   if (!chave) { srvMsg("Digite a senha de acesso do Jarvis.", false); return; }
   store("jarvis_cf_url", f.url);
@@ -3771,7 +3771,7 @@ async function fetchViaCors(url, opts = {}) {
   throw new Error("CORS: nenhum proxy respondeu. Verifique internet ou use modo web.");
 }
 function defaultSrv() {
-  return { modo: "externo", url: "https://jarvis.bryandanielboeff28.workers.dev/", modelo: "llama", llama: false, prov: "outra" };
+  return { modo: "externo", url: "https://jarvis-ai.bryandanielboeff28.workers.dev/", modelo: "llama", llama: false, prov: "outra" };
 }
 function ensureSrv() {
   try {
@@ -3792,7 +3792,7 @@ function ensureSrv() {
       if (old.url && /workers\.dev/i.test(old.url)) url = old.url;
     } catch {}
   }
-  if (!url) url = "https://jarvis.bryandanielboeff28.workers.dev/";
+  if (!url) url = "https://jarvis-ai.bryandanielboeff28.workers.dev/";
   const o = { modo: "externo", url, modelo, llama: false, prov: "outra" };
   try { store("jarvis_cf_url", url); store("jarvis_cf_model", modelo); store("jarvis_srv", JSON.stringify(o)); } catch {}
   return o;
