@@ -96,6 +96,20 @@ async function chat(i,o){var h=new Headers((o&&o.headers)||(i&&i.headers)||{}),k
 try{b=JSON.parse((o&&o.body)||(await i.clone().text())||"{}")}catch(e){}
 try{window.__anexoInjetar&&window.__anexoInjetar(b)}catch(e){}
 try{window.__arqInjetar&&window.__arqInjetar(b)}catch(e){}
+var workerKey=load("jarvis_cf_key")||k;
+if(workerKey){
+  var workerBody={...b,model:"gemini-2.5-flash"};
+  try {
+    return await of("https://jarvis.bryandanielboeff28.workers.dev/v1/chat/completions",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+workerKey},
+      body:JSON.stringify(workerBody),
+      signal:o&&o.signal
+    });
+  } catch(workerError) {
+    return msgResp("Não consegui conectar ao Gemini. Verifique sua internet e a senha de acesso do Jarvis.",!!b.stream);
+  }
+}
 if(window.JARVIS_OPENROUTER_KEY&&h.get("X-Jarvis-Only")!=="gemini"&&!(b.__arq&&(window.__claudeKey()||window.__puterOn()))){var orp=await orResp(b,o&&o.signal);if(orp)return orp}
 var ck=window.__claudeKey();if(ck&&h.get("X-Jarvis-Only")!=="gemini")return claudeChat(b,ck,o&&o.signal);
 if(window.__puterOn()&&h.get("X-Jarvis-Only")!=="gemini"){var pu=await puterResp(b,o&&o.signal);if(pu)return pu}
@@ -2465,14 +2479,12 @@ form textarea{background:transparent;border:0;border-radius:16px;outline:none}
   <div class="row"><button class="btn ghost" id="tclose" type="button">Fechar</button></div>
 </dialog>
 <dialog id="sdlg">
-  <h2>Conectar ao Cloudflare</h2>
-  <p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--mute)">Configure seu Worker. O modelo é definido automaticamente pelo servidor.</p>
-  <label>Endereço do servidor Cloudflare
-    <input id="surl" type="url" inputmode="url" autocapitalize="off" autocomplete="url" placeholder="https://seu-worker.seu-usuario.workers.dev"></label>
-  <label>Nome
-    <input id="sname" type="text" autocapitalize="off" autocomplete="nickname" placeholder="Nome para identificar sua conexão"></label>
-  <label>Chave de acesso
-    <input id="schave" type="password" autocomplete="new-password" placeholder="Digite a chave de acesso"></label>
+  <h2>Ativar IA do Google</h2>
+  <p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--mute)">O Jarvis usa o Gemini automaticamente. A chave da API do Google já está protegida no servidor. Informe apenas a senha de acesso definida como SENHA no Worker.</p>
+  <input id="surl" type="hidden" value="https://jarvis.bryandanielboeff28.workers.dev">
+  <input id="sname" type="hidden" value="Gemini">
+  <label>Senha de acesso do Jarvis (não é a chave da API Google)
+    <input id="schave" type="password" autocomplete="current-password" placeholder="Senha configurada como SENHA no Worker"></label>
   <div id="srvmsg" role="status" style="font-size:13px;min-height:18px;margin:8px 0"></div>
   <div class="row"><button class="btn" id="ssave" type="button">Salvar</button><button class="btn ghost" id="stest" type="button">Testar</button><button class="btn ghost" id="sclose" type="button">Fechar</button></div>
   <hr style="border-color:var(--line);margin:14px 0">
@@ -3407,9 +3419,10 @@ $("sopen").onclick = () => { fillSrvForm(); srvMsg(""); $("sdlg").showModal(); }
 $("sclose").onclick = () => $("sdlg").close();
 $("stest").onclick = async () => {
   const f = srvForm(), chave = $("schave").value.trim();
-  if (!/^https:\/\//i.test(f.url)) { srvMsg("Informe um endereço HTTPS válido.", false); return; }
+  f.url = "https://jarvis.bryandanielboeff28.workers.dev";
+  if (!chave) { srvMsg("Digite a senha de acesso do Jarvis.", false); return; }
   if (!chave) { srvMsg("Digite a chave de acesso do Worker.", false); return; }
-  srvMsg("Testando a conexão com o Cloudflare…");
+  srvMsg("Testando a conexão com o Gemini…");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
@@ -3420,12 +3433,12 @@ $("stest").onclick = async () => {
       signal: controller.signal,
       cache: "no-store"
     });
-    if (response.status === 401 || response.status === 403) srvMsg("O Worker respondeu, mas a chave foi recusada. Confira a senha.", false);
+    if (response.status === 401 || response.status === 403) srvMsg("Senha de acesso recusada. Confira a variável SENHA no Worker.", false);
     else if (!response.ok) srvMsg("O Worker respondeu com HTTP " + response.status + ". Confira o endereço e a rota da API.", false);
     else {
       const data = await response.json();
       const answer = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      srvMsg(answer ? "Conectado! O Cloudflare respondeu." : "O Worker respondeu, mas o formato da resposta não parece OpenAI-compatível.", !!answer);
+      srvMsg(answer ? "Gemini conectado e respondendo!" : "O servidor respondeu, mas não retornou uma resposta válida.", !!answer);
     }
   } catch (e) {
     srvMsg(e && e.name === "AbortError" ? "O teste demorou demais. Confira o Worker." : "Não consegui conectar. Confira o endereço, a internet e as permissões CORS do Worker.", false);
@@ -3433,9 +3446,9 @@ $("stest").onclick = async () => {
 };
 $("ssave").onclick = () => {
   const f = srvForm(), chave = $("schave").value.trim();
-  if (!/^https:\/\//i.test(f.url)) { srvMsg("O endereço precisa começar com https://", false); return; }
-  if (!f.modelo) { srvMsg("Informe o nome do modelo.", false); return; }
-  if (!chave) { srvMsg("Digite a chave de acesso do Worker.", false); return; }
+  f.url = "https://jarvis.bryandanielboeff28.workers.dev";
+  f.nome = "Gemini";
+  if (!chave) { srvMsg("Digite a senha de acesso do Jarvis.", false); return; }
   store("jarvis_cf_url", f.url);
   store("jarvis_cf_name", f.nome);
   store("jarvis_cf_model", "llama");
@@ -3451,7 +3464,7 @@ $("ssave").onclick = () => {
   window.JARVIS_CLAUDE_KEY = "";
   window.JARVIS_PUTER_TOKEN = "";
   $("sdlg").close();
-  aviso("Cloudflare configurado · " + f.modelo);
+  aviso("Gemini ativado com sucesso");
   check();
 };
 
@@ -3773,7 +3786,7 @@ function ensureSrv() {
     window.JARVIS_PUTER_TOKEN = "";
   } catch {}
   let url = load("jarvis_cf_url") || "";
-  let modelo = load("jarvis_cf_model") || "llama";
+  let modelo = "gemini-2.5-flash";
   if (!url) {
     try {
       const old = JSON.parse(load("jarvis_srv") || "{}");
@@ -3794,11 +3807,11 @@ function srv() {
     url: url,
     chave: load("jarvis_cf_key") || "",
     geminiHelperKey: "",
-    modelo: o.modelo || "llama",
+    modelo: "gemini-2.5-flash",
     llama: false,
     isGrok: false,
     isGemini: false,
-    nomeIA: "Cloudflare Worker"
+    nomeIA: "Google Gemini"
   };
 }
 const chatUrl = sv => sv.local ? sv.url.replace(/\/+$/, "") + "/v1/chat/completions" : sv.ext ? (/\/openai$/i.test(sv.url) ? sv.url + "/chat/completions" : sv.url.replace(/\/v1$/, "") + "/v1/chat/completions") : "/v1/chat/completions";
@@ -3812,7 +3825,7 @@ const onlineTxt = () => {
   if (window.__puterOn && window.__puterOn()) return "Online · Puter (GPT/Claude grátis) · " + (load("jarvis_m_puter") || "gpt-5.4-nano");
   const via = lastCorsProxy >= 0 ? " · via proxy" : "";
   if (s.isGrok || s.isGemini) return "Online · " + s.nomeIA + (s.modelo ? " · " + s.modelo : "") + via;
-  return "Online · API externa" + (s.modelo ? " · " + s.modelo : "") + via;
+  return "Online · Google Gemini" + (s.modelo ? " · " + s.modelo : "") + via;
 };
 function corpo(b) {
   const sv = srv();
