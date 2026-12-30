@@ -2466,13 +2466,13 @@ form textarea{background:transparent;border:0;border-radius:16px;outline:none}
 </dialog>
 <dialog id="sdlg">
   <h2>Conectar ao Cloudflare</h2>
-  <p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--mute)">Configure o Worker que fornece a inteligência do Jarvis. A chave é guardada neste aparelho.</p>
+  <p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--mute)">Configure seu Worker. O modelo é definido automaticamente pelo servidor.</p>
   <label>Endereço do servidor Cloudflare
-    <input id="surl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://seu-worker.seu-usuario.workers.dev"></label>
-  <label>Nome do modelo
-    <input id="smodelo" type="text" autocapitalize="off" autocomplete="off" placeholder="llama"></label>
+    <input id="surl" type="url" inputmode="url" autocapitalize="off" autocomplete="url" placeholder="https://seu-worker.seu-usuario.workers.dev"></label>
+  <label>Nome
+    <input id="sname" type="text" autocapitalize="off" autocomplete="nickname" placeholder="Nome para identificar sua conexão"></label>
   <label>Chave de acesso
-    <input id="schave" type="password" autocomplete="off" placeholder="Digite a senha do Worker"></label>
+    <input id="schave" type="password" autocomplete="new-password" placeholder="Digite a chave de acesso"></label>
   <div id="srvmsg" role="status" style="font-size:13px;min-height:18px;margin:8px 0"></div>
   <div class="row"><button class="btn" id="ssave" type="button">Salvar</button><button class="btn ghost" id="stest" type="button">Testar</button><button class="btn ghost" id="sclose" type="button">Fechar</button></div>
   <hr style="border-color:var(--line);margin:14px 0">
@@ -3392,14 +3392,15 @@ function srvForm() {
     prov: "outra",
     modo: "externo",
     url: $("surl").value.trim().replace(/\/+$/, ""),
-    modelo: $("smodelo").value.trim() || "llama",
+    nome: $("sname").value.trim(),
+    modelo: "llama",
     llama: false
   };
 }
 function fillSrvForm() {
   const o = ensureSrv();
   $("surl").value = o.url || "https://jarvis.bryandanielboeff28.workers.dev/";
-  $("smodelo").value = o.modelo || "llama";
+  $("sname").value = load("jarvis_cf_name") || o.nome || "";
   $("schave").value = load("jarvis_cf_key");
 }
 $("sopen").onclick = () => { fillSrvForm(); srvMsg(""); $("sdlg").showModal(); };
@@ -3436,7 +3437,8 @@ $("ssave").onclick = () => {
   if (!f.modelo) { srvMsg("Informe o nome do modelo.", false); return; }
   if (!chave) { srvMsg("Digite a chave de acesso do Worker.", false); return; }
   store("jarvis_cf_url", f.url);
-  store("jarvis_cf_model", f.modelo);
+  store("jarvis_cf_name", f.nome);
+  store("jarvis_cf_model", "llama");
   store("jarvis_cf_key", chave);
   store("jarvis_srv", JSON.stringify(f));
   store("jarvis_chave", chave);
