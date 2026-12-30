@@ -2465,43 +2465,16 @@ form textarea{background:transparent;border:0;border-radius:16px;outline:none}
   <div class="row"><button class="btn ghost" id="tclose" type="button">Fechar</button></div>
 </dialog>
 <dialog id="sdlg">
-  <h2>Inteligência (IA)</h2>
-  <p id="shelp" style="margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--mute)">
-    <b style="color:var(--text)">Sem chave de API:</b> o Jarvis usa o Qwen 0.5 que já está no seu celular, pelo servidor llama.cpp do Termux (porta 8082). Nada é baixado pelo navegador. A IA roda localmente e não envia suas conversas para serviços de IA na nuvem.<br>
-    <b style="color:var(--text)">Inicialização:</b> com Termux:Boot configurado uma vez, o Qwen inicia sozinho quando o celular liga. Não precisa abrir o Termux manualmente. A pesquisa na web continua precisando de internet.
-  </p>
-  <div class="mb" style="margin-bottom:12px">
-    <button class="btn ghost" id="spre_local" type="button" title="Usar IA local sem chave">📱 Usar IA local</button>
-  </div>
-  <label>Onde a IA roda
-    <select id="smodo">
-      <option value="local">Neste aparelho (Qwen no navegador ou Termux) — sem chave API</option>
-      <option value="externo">Nuvem (opcional)</option>
-    </select>
-  </label>
-  <label>Tipo da chave
-    <select id="sprov" aria-label="Tipo da chave de API">
-      <option value="grok">Grok (xAI) — chave xai-…</option>
-      <option value="gemini">Gemini (Google) — chave AIza…</option>
-      <option value="outra">Outra (OpenAI-compatível)</option>
-    </select>
-  </label>
-  <label>Endereço do servidor local
-    <input id="surl" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="http://localhost:8082"></label>
-  <label id="keyrow" style="display:none"><span id="schavetxt">Chave de API (opcional)</span>
-    <input id="schave" type="password" autocomplete="off" placeholder="Opcional"></label>
-  <label><span>Gemini como pesquisador auxiliar (opcional)</span>
-    <input id="geminiHelperKey" type="password" autocomplete="off" placeholder="Chave Gemini AIza…">
-  </label>
-  <small style="color:var(--mute)">O Qwen continua sendo a IA principal. Se esta chave estiver configurada, a pergunta e o contexto de pesquisa são enviados ao Gemini para preparar informações complementares; a resposta final é escrita pelo Qwen. Sem chave, o Qwen funciona sozinho.</small>
-  <label>Modelo
-    <input id="smodelo" type="text" autocapitalize="off" autocomplete="off" placeholder="grok-3"></label>
-  <label class="chk"><input id="sllama" type="checkbox" checked> Servidor llama.cpp</label>
-  <div id="srvmsg"></div>
-  <div class="row"><button class="btn ghost" id="semIaBtn" type="button"></button></div>
-  <div style="font-size:12px;opacity:.7;margin-top:4px">Sem IA: nada é baixado. O JARVIS responde com pesquisa na internet e comandos locais (hora, calculadora, timer, xadrez…).</div>
+  <h2>Conectar ao Cloudflare</h2>
+  <p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--mute)">Configure o Worker que fornece a inteligência do Jarvis. A chave é guardada neste aparelho.</p>
+  <label>Endereço do servidor Cloudflare
+    <input id="surl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://seu-worker.seu-usuario.workers.dev"></label>
+  <label>Nome do modelo
+    <input id="smodelo" type="text" autocapitalize="off" autocomplete="off" placeholder="llama"></label>
+  <label>Chave de acesso
+    <input id="schave" type="password" autocomplete="off" placeholder="Digite a senha do Worker"></label>
+  <div id="srvmsg" role="status" style="font-size:13px;min-height:18px;margin:8px 0"></div>
   <div class="row"><button class="btn" id="ssave" type="button">Salvar</button><button class="btn ghost" id="stest" type="button">Testar</button><button class="btn ghost" id="sclose" type="button">Fechar</button></div>
-
   <hr style="border-color:var(--line);margin:14px 0">
   <h3 style="margin:0 0 6px;font-size:15px">Limite de tokens da resposta</h3>
   <label>Máximo: <b id="tokenVal">2000</b> tokens<input id="tokenLimit" type="range" min="256" max="8192" step="128" value="2000" style="width:100%"></label>
@@ -3414,80 +3387,63 @@ $("tclose").onclick = () => $("tdlg").close();
 (function wireTokenLimit(){const s=$("tokenLimit"),v=$("tokenVal");if(!s||!v)return;const n=Math.max(256,Math.min(8192,parseInt(load("jarvis_token_limit")||"2000",10)||2000));s.value=n;v.textContent=n;s.oninput=()=>{v.textContent=s.value;};s.onchange=()=>store("jarvis_token_limit",s.value);})();
 
 const srvMsg = (t, ok) => { const m = $("srvmsg"); m.textContent = t; m.style.color = ok == null ? "var(--mute)" : ok ? "#4cc98a" : "#ff7a8c"; };
-function srvForm() { return { prov: $("sprov").value, modo: $("smodo").value, url: $("surl").value.trim().replace(/\/+$/, ""), modelo: $("smodelo").value.trim(), llama: $("sllama").checked }; }
-function fillSrvForm(o) {
-  o = o || ensureSrv();
-  $("smodo").value = o.modo || "local";
-  $("surl").value = o.url || (o.modo === "local" ? "http://localhost:8082" : GROK_URL);
-  $("smodelo").value = o.modelo || (o.modo === "local" ? "qwen2.5-0.5b-instruct" : GROK_MODEL);
-  $("sllama").checked = !!o.llama;
-  $("schave").value = load("jarvis_chave");
-  $("geminiHelperKey").value = load("jarvis_gemini_helper_key");
-  $("sprov").value = detectProv(o.url || GROK_URL);
-  provUi();
-  localUi();
+function srvForm() {
+  return {
+    prov: "outra",
+    modo: "externo",
+    url: $("surl").value.trim().replace(/\\/+$/, ""),
+    modelo: $("smodelo").value.trim() || "llama",
+    llama: false
+  };
 }
-function localUi() {
-  const local = $("smodo").value === "local";
-  $("keyrow").style.display = local ? "none" : "";
-  $("sprov").parentElement.style.display = local ? "none" : "";
-  $("sllama").checked = local;
-  if (local) { $("surl").value = $("surl").value || "http://localhost:8082"; $("smodelo").value = $("smodelo").value || "qwen2.5-0.5b-instruct"; }
+function fillSrvForm() {
+  const o = ensureSrv();
+  $("surl").value = o.url || "https://jarvis.bryandanielboeff28.workers.dev/";
+  $("smodelo").value = o.modelo || "llama";
+  $("schave").value = load("jarvis_cf_key");
 }
-$("smodo").onchange = localUi;
-function provUi() {
-  const p = PROV[$("sprov").value] || PROV.outra;
-  $("schave").placeholder = p.ph;
-  $("schavetxt").textContent = "Chave de API " + (p.nome === "API externa" ? "" : "do " + p.nome + " ") + "— só neste aparelho";
-  $("smodelo").placeholder = p.modelo || "modelo";
-}
-function aplicaProv(k, msg) {
-  const p = PROV[k]; $("sprov").value = k;
-  $("smodo").value = "externo"; $("sllama").checked = false;
-  if (p.url) { $("surl").value = p.url; $("smodelo").value = p.modelo; }
-  const ch = $("schave").value.trim();
-  if (ch && ((k === "gemini" && !/^AIza/.test(ch)) || (k === "grok" && /^AIza/.test(ch)))) { $("schave").value = ""; msg = "Cole a chave do " + p.nome + " (" + p.ph + ")."; }
-  provUi(); srvMsg(msg || ("Preset " + p.nome + " aplicado."), true);
-}
-$("sprov").onchange = e => aplicaProv(e.target.value);
 $("sopen").onclick = () => { fillSrvForm(); srvMsg(""); $("sdlg").showModal(); };
 $("sclose").onclick = () => $("sdlg").close();
-$("spre_local").onclick = () => {
-  $("smodo").value = "local"; $("surl").value = "http://localhost:8082"; $("smodelo").value = "qwen2.5-0.5b-instruct"; $("sllama").checked = true;
-  localUi(); srvMsg("IA local selecionada. Não precisa de chave API; o servidor local precisa estar ativo.", true);
-};
 $("stest").onclick = async () => {
-  const f = srvForm();
-  if (f.modo === "local") {
-    srvMsg("Testando o Qwen local…");
-    try { const r = await fetch(f.url.replace(/\/+$/, "") + "/health"); const j = await r.json();
-      if (r.ok && (j.status === "ok" || j.status)) srvMsg("Qwen local conectado! Sem chave API.", true);
-      else srvMsg("Servidor local respondeu, mas não confirmou saúde. Confira o llama-server.", false);
-    } catch { srvMsg("Não encontrei o Qwen em " + f.url + ". Ative o servidor local.", false); }
-    return;
-  }
-  if (!f.url) { srvMsg("Preencha o endereço da API.", false); return; }
-  const chave = $("schave").value.trim();
-  if (!chave) { srvMsg("Sem chave: o modo web já funciona. Para testar, cole uma chave.", false); return; }
-  srvMsg("Testando conexão…");
-  const ok = await srvOk({ ext: true, url: f.url, chave });
-  if (ok === true) srvMsg("Conectado!" + (lastCorsProxy >= 0 ? " (via proxy CORS)" : " A IA respondeu."), true);
-  else if (ok === "need_key") srvMsg("Servidor ok, mas a chave foi recusada.", false);
-  else srvMsg("Não conectou. Confira a chave e a internet. O app já tenta proxy automático.", false);
+  const f = srvForm(), chave = $("schave").value.trim();
+  if (!/^https:\\/\\//i.test(f.url)) { srvMsg("Informe um endereço HTTPS válido.", false); return; }
+  if (!chave) { srvMsg("Digite a chave de acesso do Worker.", false); return; }
+  srvMsg("Testando a conexão com o Cloudflare…");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(f.url.replace(/\\/+$/, "") + "/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + chave },
+      body: JSON.stringify({ model: f.modelo, messages: [{ role: "user", content: "Responda apenas: OK" }], max_tokens: 8, stream: false }),
+      signal: controller.signal,
+      cache: "no-store"
+    });
+    if (response.status === 401 || response.status === 403) srvMsg("O Worker respondeu, mas a chave foi recusada. Confira a senha.", false);
+    else if (!response.ok) srvMsg("O Worker respondeu com HTTP " + response.status + ". Confira o endereço e a rota da API.", false);
+    else {
+      const data = await response.json();
+      const answer = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      srvMsg(answer ? "Conectado! O Cloudflare respondeu." : "O Worker respondeu, mas o formato da resposta não parece OpenAI-compatível.", !!answer);
+    }
+  } catch (e) {
+    srvMsg(e && e.name === "AbortError" ? "O teste demorou demais. Confira o Worker." : "Não consegui conectar. Confira o endereço, a internet e as permissões CORS do Worker.", false);
+  } finally { clearTimeout(timer); }
 };
 $("ssave").onclick = () => {
-  const f = srvForm();
-  if (f.modo === "externo") {
-    if (!f.url) f.url = GROK_URL;
-    if (!/^https?:\/\//i.test(f.url)) { srvMsg("O endereço precisa começar com http:// ou https://", false); return; }
-    if (!f.modelo) f.modelo = GROK_MODEL;
-  }
+  const f = srvForm(), chave = $("schave").value.trim();
+  if (!/^https:\\/\\//i.test(f.url)) { srvMsg("O endereço precisa começar com https://", false); return; }
+  if (!f.modelo) { srvMsg("Informe o nome do modelo.", false); return; }
+  if (!chave) { srvMsg("Digite a chave de acesso do Worker.", false); return; }
+  store("jarvis_cf_url", f.url);
+  store("jarvis_cf_model", f.modelo);
+  store("jarvis_cf_key", chave);
   store("jarvis_srv", JSON.stringify(f));
-  store("jarvis_chave", $("schave").value.trim());
-  store("jarvis_gemini_helper_key", $("geminiHelperKey").value.trim());
+  store("jarvis_chave", chave);
+  store("jarvis_gemini_helper_key", "");
+  store("jarvis_sem_ia", "0");
   $("sdlg").close();
-  const s = srv();
-  aviso(s.ext ? (s.chave ? ("Usando " + s.nomeIA) : "Modo web (sem chave de IA) — pesquisa na internet") : "Usando modelo local (navegador/Termux)");
+  aviso("Cloudflare configurado · " + f.modelo);
   check();
 };
 
@@ -3795,42 +3751,36 @@ async function fetchViaCors(url, opts = {}) {
   throw new Error("CORS: nenhum proxy respondeu. Verifique internet ou use modo web.");
 }
 function defaultSrv() {
-  // Qwen local é sempre a IA principal; Gemini é apenas um auxiliar opcional.
-  return { modo: "local", url: "http://127.0.0.1:8082", modelo: "qwen2.5-0.5b-instruct", llama: true, prov: "local" };
+  return { modo: "externo", url: "https://jarvis.bryandanielboeff28.workers.dev/", modelo: "llama", llama: false, prov: "outra" };
 }
 function ensureSrv() {
-  if (window.__usaGemini && window.__usaGemini()) return { modo: "externo", url: GEMINI_URL, modelo: GEMINI_MODEL, llama: false, prov: "gemini" };
-  if (load("jarvis_sem_ia") === "1") return { modo: "externo", url: GROK_URL, modelo: "", llama: false };
-  let o = {}; try { o = JSON.parse(load("jarvis_srv") || "{}"); } catch {}
-  // Migração única: Qwen passa a ser o cérebro principal. Preserva a chave Gemini
-  // antiga como chave auxiliar, sem continuar usando Gemini para responder.
-  if (!load("jarvis_qwen_primary_v1")) {
-    if (/generativelanguage\.googleapis\.com/i.test(o.url || "") && load("jarvis_chave") && !load("jarvis_gemini_helper_key")) {
-      try { store("jarvis_gemini_helper_key", load("jarvis_chave")); } catch {}
-    }
-    o = defaultSrv();
-    try { store("jarvis_srv", JSON.stringify(o)); store("jarvis_qwen_primary_v1", "1"); } catch {}
-  } else if (!o || o.modo !== "local") {
-    o = defaultSrv();
-    try { store("jarvis_srv", JSON.stringify(o)); } catch {}
+  let url = load("jarvis_cf_url") || "";
+  let modelo = load("jarvis_cf_model") || "llama";
+  if (!url) {
+    try {
+      const old = JSON.parse(load("jarvis_srv") || "{}");
+      if (old.url && /workers\\.dev/i.test(old.url)) url = old.url;
+    } catch {}
   }
+  if (!url) url = "https://jarvis.bryandanielboeff28.workers.dev/";
+  const o = { modo: "externo", url, modelo, llama: false, prov: "outra" };
+  try { store("jarvis_cf_url", url); store("jarvis_cf_model", modelo); store("jarvis_srv", JSON.stringify(o)); } catch {}
   return o;
 }
 function srv() {
   const o = ensureSrv();
-  const url = (o.url || "").trim().replace(/\/+$/, "");
-  const modelo = (o.modelo || "").trim() || (o.modo === "externo" ? GROK_MODEL : "");
+  const url = (o.url || "").trim().replace(/\\/+$/, "");
   return {
-    ext: o.modo === "externo" && !!url,
-    local: o.modo === "local",
-    url: url || (o.modo === "local" ? "http://localhost:8082" : GROK_URL),
-    chave: load("jarvis_sem_ia") === "1" ? "" : ((window.__usaGemini && window.__usaGemini()) ? (window.__geminiKey() || (window.__claudeKey && window.__claudeKey() ? "claude-ativo" : (window.__puterOn && window.__puterOn() ? "puter-ativo" : ""))) : load("jarvis_chave")),
-    geminiHelperKey: load("jarvis_gemini_helper_key"),
-    modelo,
-    llama: !!o.llama,
-    isGrok: /api\.x\.ai/i.test(url || GROK_URL),
-    isGemini: /generativelanguage\.googleapis\.com/i.test(url || ""),
-    nomeIA: PROV[detectProv(url || GROK_URL)].nome
+    ext: true,
+    local: false,
+    url: url,
+    chave: load("jarvis_cf_key") || "",
+    geminiHelperKey: "",
+    modelo: o.modelo || "llama",
+    llama: false,
+    isGrok: false,
+    isGemini: false,
+    nomeIA: "Cloudflare Worker"
   };
 }
 const chatUrl = sv => sv.local ? sv.url.replace(/\/+$/, "") + "/v1/chat/completions" : sv.ext ? (/\/openai$/i.test(sv.url) ? sv.url + "/chat/completions" : sv.url.replace(/\/v1$/, "") + "/v1/chat/completions") : "/v1/chat/completions";
